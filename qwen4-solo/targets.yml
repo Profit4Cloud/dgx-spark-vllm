@@ -1,0 +1,5 @@
+- targets: ['qwen4-solo-35b:8002']
+  labels:
+    profile: 'qwen4-solo'
+    model: 'Qwen4-35B-A3B'
+    job: 'qwen4'

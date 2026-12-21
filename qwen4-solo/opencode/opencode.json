@@ -1,0 +1,33 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "qwen4/Qwen4-35B-A3B",
+  "providers": {
+    "qwen4": {
+      "name": "Local Qwen 4",
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "http://localhost:8002/v1"
+      },
+      "models": {
+        "Qwen4-35B-A3B": {
+          "name": "Qwen4-35B-A3B",
+          "limit": {
+            "context": 1048576,
+            "output": 8192
+          }
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "package": "@devtheops/opencode-plugin-otel",
+      "options": {
+        "enabled": true,
+        "endpoint": "http://localhost:6006",
+        "protocol": "http/protobuf",
+        "logsEnabled": false
+      }
+    }
+  ]
+}
