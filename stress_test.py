@@ -2,7 +2,7 @@
 """Stress test for every vLLM service in <config-folder>/compose.yaml.
 
 One parameter, the config folder. Limits are read from its compose.yaml (served model name, host port,
-container name, --max-model-len, --max-num-seqs, --max-num-batched-tokens) and
+container, --max-model-len, --max-num-seqs, --max-num-batched-tokens) and
 all models are pushed to those limits at the same time.
 
 Phases (run on all models simultaneously, each phase waits for all requests):
@@ -66,17 +66,19 @@ def log(msg):
 # ---------------------------------------------------------------- compose ---
 
 def load_compose():
-    try:
-        import yaml  # resolves anchors/aliases (<<: *common-env etc.)
-        with open(COMPOSE) as f:
-            return yaml.safe_load(f)
-    except ImportError:
-        import os
-        env = dict(os.environ)
-        env.setdefault("GRAFANA_ADMIN_PASSWORD", "x")  # required var, irrelevant here
-        out = subprocess.run(["docker", "compose", "-f", str(COMPOSE), "config", "--format", "json"],
-                             capture_output=True, text=True, check=True, env=env).stdout
-        return json.loads(out)
+    # `docker compose config` resolves anchors and ${VAR:-default} port overrides.
+    out = subprocess.run(["docker", "compose", "-f", str(COMPOSE), "config", "--format", "json"],
+                         capture_output=True, text=True, check=True).stdout
+    return json.loads(out)
+
+
+def container_for(service, svc):
+    if svc.get("container_name"):
+        return svc["container_name"]
+    # Compose generates names such as <project>-<service>-1; ask Compose for the actual container.
+    out = subprocess.run(["docker", "compose", "-f", str(COMPOSE), "ps", "-a", "--format", "{{.Name}}", service],
+                         capture_output=True, text=True).stdout.split()
+    return out[0] if out else service
 
 
 def flag(cmd, name, default=None):
@@ -116,7 +118,7 @@ def discover_models():
         models[name] = {
             "service": name,
             "name": flag(full, "--served-model-name", model_path),
-            "container": svc.get("container_name", name),
+            "container": container_for(name, svc),
             "port": host_port(svc, cport),
             "max_len": int(flag(full, "--max-model-len")),
             "max_seqs": int(flag(full, "--max-num-seqs", 256)),

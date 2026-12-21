@@ -19,6 +19,8 @@ services:
       - serve
     command:
       - nvidia/Qwen3.6-35B-A3B-NVFP4
+      - --served-model-name
+      - Qwen3.6-35B-A3B
       - --port
       - "8001"
       - --trust-remote-code
@@ -29,11 +31,11 @@ services:
       - --moe-backend
       - marlin
       - --gpu-memory-utilization
-      - '0.25'
+      - '0.31'
       - --max-model-len
-      - '32768'
+      - '131072'
       - --max-num-seqs
-      - '4'
+      - '6'
       - --max-num-batched-tokens
       - '8192'
       - --enable-chunked-prefill
@@ -63,7 +65,10 @@ services:
       start_period: 300s
     ports:
       - "127.0.0.1:${QWEN36_PORT:-8001}:8001"
-    restart: unless-stopped
+    # Restart after a crash or OOM kill, but not after a manual stop or at boot
+    restart: on-failure
+    # GPU memory is invisible to the OOM killer; make vLLM the first victim instead of system services
+    oom_score_adj: 1000
     environment:
       HF_HOME: /root/.cache/huggingface
       HF_HUB_CACHE: /root/.cache/huggingface
