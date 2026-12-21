@@ -1,4 +1,5 @@
-name: qwen3638
+# Not qwen3638: the observability volumes still carry that project label.
+name: qwen36-38
 
 x-logging: &common-logging
   driver: local
@@ -7,7 +8,7 @@ x-logging: &common-logging
     max-file: "3"
 
 services:
-  qwen3.6-35b-a3b:
+  qwen3.6:
     image: vllm/vllm-openai:v0.32.0
     networks:
       default:
@@ -87,7 +88,7 @@ services:
     ipc: host
     gpus: all
 
-  qwen3.8-27b:
+  qwen3.8:
     image: vllm/vllm-openai:v0.32.0
     networks:
       default:
@@ -131,7 +132,7 @@ services:
     restart: on-failure
     oom_score_adj: 1000
     depends_on:
-      qwen3.6-35b-a3b:
+      qwen3.6:
         condition: service_healthy
     environment: *common-env
     volumes: *common-volumes

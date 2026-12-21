@@ -1,16 +1,8 @@
 # Shared observability
 
-See the [root guide](../README.md) for volume migration, startup, profile
-registration, and shutdown. External volume names are configured in `.env`;
-model targets are discovered from `targets/*.yml`. This directory contains no
-model-specific configuration.
+Prometheus, Grafana, Phoenix, node-exporter and dcgm-exporter. For start and stop steps, see the [root README](../README.md).
 
-Grafana provisions shared dashboards and registered profile dashboards from the
-mounted `grafana/dashboards/` directory. Dashboard deletion is disabled to retain
-historical views. The Prometheus datasource UID remains `prometheus`.
-
-`grafana/grafana.ini` disables `kubernetesDashboards` for the pinned Grafana 12.2
-release. Validation against a copy of the existing database showed stale
-API content after file provisioning with that feature enabled; the legacy
-dashboard path reflects registered source changes correctly. Dashboard UIDs,
-credentials, and persistent data are retained.
+- `targets/`: active model targets, written by `scripts/profile.sh` (git-ignored).
+- `grafana/dashboards/`: shared dashboards. `profiles/` holds copies of profile dashboards (git-ignored).
+- `grafana/grafana.ini`: disables `kubernetesDashboards`, which showed stale content with file provisioning in Grafana 12.2.
+- Volumes are external and set in `.env`, so `down` never deletes data.
