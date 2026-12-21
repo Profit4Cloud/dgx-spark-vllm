@@ -18,3 +18,9 @@ Thumbs.db
 
 # Stress test results
 stress-*.csv
+
+# Registered targets and copied profile dashboards are runtime state.
+/observability/targets/*
+!/observability/targets/.gitkeep
+/observability/grafana/dashboards/profiles/*
+!/observability/grafana/dashboards/profiles/.gitkeep
