@@ -19,8 +19,6 @@ docker volume create dgx-vllm-grafana-data
 docker volume create dgx-vllm-phoenix-data
 ```
 
-Already have data? Point the `*_VOLUME` names in `observability/.env` at your existing volumes (`docker volume ls`).
-
 ## Start
 
 ```bash
