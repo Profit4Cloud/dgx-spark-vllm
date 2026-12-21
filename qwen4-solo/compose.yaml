@@ -1,0 +1,94 @@
+name: qwen4-solo
+
+x-logging: &common-logging
+  driver: local
+  options:
+    max-size: "20m"
+    max-file: "3"
+
+services:
+  qwen4-35b-a3b:
+    # Nightly of 2026-12-21: v0.35.0 lacks Qwen4 support. Switch to the first release that has it.
+    image: vllm/vllm-openai@sha256:4e7e3f07a5375eec055616e994157291656b5f87bbd008ad6d7c248901db4086
+    networks:
+      default:
+        aliases:
+          - qwen4-solo-35b
+    logging: *common-logging
+    entrypoint:
+      - vllm
+      - serve
+    command:
+      - nvidia/Qwen4-35B-A3B-NVFP4
+      - --served-model-name
+      - Qwen4-35B-A3B
+      - --port
+      - "8002"
+      - --trust-remote-code
+      - --kv-cache-dtype
+      - fp8
+      - --attention-config.indexer_kv_dtype
+      - fp8
+      - --moe-backend
+      - marlin
+      - --gpu-memory-utilization
+      - '0.75'
+      - --max-model-len
+      - '1048576'
+      - --max-num-seqs
+      - '6'
+      - --max-num-batched-tokens
+      - '8192'
+      - --enable-chunked-prefill
+      - --async-scheduling
+      - --enable-prefix-caching
+      - --load-format
+      - fastsafetensors
+      - --tensor-parallel-size
+      - '1'
+      - --enable-auto-tool-choice
+      - --tool-call-parser
+      - qwen4
+      - --reasoning-parser
+      - qwen4
+      - --speculative-config
+      - '{"method":"mtp","num_speculative_tokens":3,"moe_backend":"triton","index_share_for_mtp_iteration":true}'
+      - --language-model-only
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/health', timeout=5)"
+      interval: 10s
+      timeout: 6s
+      retries: 30
+      start_period: 600s
+    ports:
+      - "127.0.0.1:${QWEN4_PORT:-8002}:8002"
+    # Restart after a crash or OOM kill, but not after a manual stop or at boot
+    restart: on-failure
+    # GPU memory is invisible to the OOM killer; make vLLM the first victim instead of system services
+    oom_score_adj: 1000
+    environment:
+      HF_HOME: /root/.cache/huggingface
+      HF_HUB_CACHE: /root/.cache/huggingface
+      HF_HUB_OFFLINE: '1'
+      HF_HUB_DISABLE_TELEMETRY: '1'
+      VLLM_NO_USAGE_STATS: '1'
+      DO_NOT_TRACK:   '1'
+      RAY_USAGE_STATS_ENABLED: '0'
+      PYTHONUNBUFFERED: '1'
+      VLLM_CACHE_ROOT: /root/.cache/vllm
+      VLLM_FLASHINFER_AUTOTUNE_CACHE_DIR: /root/.cache/flashinfer/autotune
+    volumes:
+      - ${HOME}/.cache/huggingface/hub:/root/.cache/huggingface
+      - ${HOME}/.cache/vllm:/root/.cache/vllm
+      - ${HOME}/.cache/flashinfer/autotune:/root/.cache/flashinfer/autotune
+    ipc: host
+    gpus: all
+
+networks:
+  default:
+    name: dgx-observability
+    external: true
