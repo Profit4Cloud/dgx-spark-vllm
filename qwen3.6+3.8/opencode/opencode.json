@@ -14,7 +14,7 @@
           "name": "Qwen3.6-35B-A3B",
           "limit": {
             "context": 131072,
-            "output": 8192
+            "output": 32768
           }
         }
       }
@@ -30,7 +30,7 @@
           "name": "Qwen3.8-27B",
           "limit": {
             "context": 262144,
-            "output": 16384
+            "output": 32768
           },
           "capabilities": {
             "reasoning": {
