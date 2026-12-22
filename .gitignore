@@ -24,3 +24,4 @@ stress-*.csv
 !/observability/targets/.gitkeep
 /observability/grafana/dashboards/profiles/*
 !/observability/grafana/dashboards/profiles/.gitkeep
+/chat/anythingllm.env
