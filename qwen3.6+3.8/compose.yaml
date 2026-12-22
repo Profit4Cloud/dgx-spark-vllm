@@ -127,6 +127,16 @@ services:
       - --speculative-config
       - '{"method":"mtp","num_speculative_tokens":4}'
       - --language-model-only
+    healthcheck:
+      test:
+        - CMD
+        - python3
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5)"
+      interval: 10s
+      timeout: 6s
+      retries: 30
+      start_period: 600s
     ports:
       - "127.0.0.1:${QWEN38_PORT:-8000}:8000"
     restart: on-failure
