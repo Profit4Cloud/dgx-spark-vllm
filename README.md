@@ -20,37 +20,21 @@ docker volume create dgx-vllm-grafana-data
 docker volume create dgx-vllm-phoenix-data
 ```
 
-## Start
+## Start / switch
 
 ```bash
-docker compose -f observability/compose.yaml up -d
-
-P=qwen3.6-solo        # or: P=qwen3.6+3.8, P=qwen4-solo
-docker compose -f $P/compose.yaml up -d --wait --wait-timeout 900
-until curl -sf localhost:8000/health; do sleep 10; done   # qwen3.6+3.8 only
-./scripts/profile.sh register $P
+./start.sh qwen4-solo     # or qwen3.6-solo, qwen3.6+3.8
 ```
 
-Loading takes about 5 min (solo) or about 13 min (dual). Follow it with `docker compose -f $P/compose.yaml logs -f`.
+Starts observability, stops any other running profile, starts the model, waits until it is healthy, and registers it with Prometheus. Loading takes about 5 min (solo) or about 13 min (dual). Follow it with `docker compose -f <profile>/compose.yaml logs -f`.
 
-## Switch profile
+## Stop
 
 ```bash
-./scripts/profile.sh unregister $P
-docker compose -f $P/compose.yaml down
+./stop.sh    # stops the running model and observability
 ```
 
-Then repeat **Start** with the other profile.
-
-## Stop everything
-
-```bash
-./scripts/profile.sh unregister $P
-docker compose -f $P/compose.yaml down
-docker compose -f observability/compose.yaml down
-```
-
-Never add `-v` to `down`.
+Never run `docker compose down -v`: it deletes the volumes.
 
 ## Access from your laptop
 
@@ -80,7 +64,7 @@ Merge `<profile>/opencode/opencode.json` into `~/.config/opencode/opencode.json`
 ## Stress test
 
 ```bash
-./stress_test.py $P    # results: $P/stress-<timestamp>.csv
+./stress_test.py qwen4-solo    # results: qwen4-solo/stress-<timestamp>.csv
 ```
 
 ## Add a profile
@@ -94,6 +78,6 @@ Then edit:
 - `qwen4/targets.yml`: the alias and port, plus the `profile` and `model` labels.
 - `qwen4/opencode/opencode.json`: model name and port.
 
-Start it as above with `P=qwen4`. Grafana's **vLLM Overview** dashboard picks it up automatically.
+Start it with `./start.sh qwen4`. Grafana's **vLLM Overview** dashboard picks it up automatically.
 
 Optional: `qwen4/dashboards/*.json` for extra dashboards. Each one needs a unique `uid`.
