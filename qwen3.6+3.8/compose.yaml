@@ -14,6 +14,9 @@ services:
       default:
         aliases:
           - qwen3638-35b
+    labels:
+      # The model AnythingLLM uses (see profile.py).
+      dgx.chat: "true"
     logging: *common-logging
     entrypoint:
       - vllm
@@ -151,5 +154,5 @@ services:
 
 networks:
   default:
-    name: dgx-observability
+    name: dgx-vllm
     external: true

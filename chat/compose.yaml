@@ -1,0 +1,69 @@
+name: chat
+
+# Chat front ends. They reach the models over the shared network by alias,
+# so the host ports 8000-8002 are not involved.
+
+x-logging: &common-logging
+  driver: local
+  options:
+    max-size: "20m"
+    max-file: "3"
+
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:v0.14.3
+    logging: *common-logging
+    container_name: open-webui
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8740:8080"
+    environment:
+      # Every profile's endpoints; the ones not running are simply skipped.
+      # Read only on first start: after that, change connections under Admin Settings > Connections.
+      OPENAI_API_BASE_URLS: "http://qwen36-solo-35b:8001/v1;http://qwen3638-35b:8001/v1;http://qwen3638-27b:8000/v1;http://qwen4-solo-35b:8002/v1"
+      OPENAI_API_KEYS: "none;none;none;none"
+      ENABLE_OLLAMA_API: "false"
+      AIOHTTP_CLIENT_TIMEOUT_MODEL_LIST: "3"
+      ANONYMIZED_TELEMETRY: "false"
+      SCARF_NO_ANALYTICS: "true"
+      DO_NOT_TRACK: "true"
+    volumes:
+      - openwebui-data:/app/backend/data
+
+  anythingllm:
+    image: mintplexlabs/anythingllm:1.21.0
+    logging: *common-logging
+    container_name: anythingllm
+    restart: unless-stopped
+    # Needed by the built-in Chromium web scraper.
+    cap_add:
+      - SYS_ADMIN
+    ports:
+      - "127.0.0.1:8741:3001"
+    # AnythingLLM takes one endpoint: the running profile's chat model, written by profile.py register.
+    env_file:
+      - path: ./anythingllm.env
+        required: false
+    environment:
+      STORAGE_DIR: /app/server/storage
+      LLM_PROVIDER: generic-openai
+      GENERIC_OPEN_AI_API_KEY: none
+      # Output tokens per reply (default 1024, too few for reasoning models).
+      # The token limit in anythingllm.env is the context window, not this.
+      GENERIC_OPEN_AI_MAX_TOKENS: "32768"
+      DISABLE_TELEMETRY: "true"
+    volumes:
+      - anythingllm-data:/app/server/storage
+
+volumes:
+  openwebui-data:
+    external: true
+    name: ${OPENWEBUI_VOLUME:-dgx-vllm-openwebui-data}
+  anythingllm-data:
+    external: true
+    name: ${ANYTHINGLLM_VOLUME:-dgx-vllm-anythingllm-data}
+
+networks:
+  default:
+    name: dgx-vllm
+    external: true

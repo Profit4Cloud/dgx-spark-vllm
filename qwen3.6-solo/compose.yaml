@@ -89,5 +89,5 @@ services:
 
 networks:
   default:
-    name: dgx-observability
+    name: dgx-vllm
     external: true

@@ -47,7 +47,7 @@
       "package": "@devtheops/opencode-plugin-otel",
       "options": {
         "enabled": true,
-        "endpoint": "http://localhost:6006",
+        "endpoint": "http://localhost:8744",
         "protocol": "http/protobuf",
         "logsEnabled": false
       }
